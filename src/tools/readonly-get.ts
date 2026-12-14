@@ -51,6 +51,8 @@ export const ALLOWED_PATHS = new Set<string>([
   '/firewall/source_nat/get_rule',
   '/firewall/one_to_one/search_rule',
   '/firewall/npt/search_rule',
+  // Alias contents (name, type, content), so rules that use an alias can be checked
+  '/firewall/alias/search_item',
   // Interfaces, routes, ARP/NDP
   '/interfaces/overview/interfacesInfo',
   '/interfaces/overview/get_interface',

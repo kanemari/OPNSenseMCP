@@ -126,6 +126,31 @@ describe('opnsense_query (read-only POST searches)', () => {
   });
 });
 
+describe('alias contents', () => {
+  it('allows only the alias search, not export, set, add, delete or get_item writes', async () => {
+    expect(ALLOWED_PATHS.has('/firewall/alias/search_item')).toBe(true);
+    expect(checkPath('/firewall/alias/search_item')).toBeNull();
+    for (const p of [
+      '/firewall/alias/export',
+      '/firewall/alias/import',
+      '/firewall/alias/add_item',
+      '/firewall/alias/set_item/abc',
+      '/firewall/alias/del_item/abc',
+      '/firewall/alias/reconfigure',
+      '/firewall/alias/toggle_item/abc',
+    ]) {
+      expect(checkPath(p)).toBeTruthy();
+    }
+  });
+
+  it('sends one GET with the paging query', async () => {
+    const c = fakeClient();
+    await runReadonlyGet(c, { path: '/firewall/alias/search_item', query: { current: 1, rowCount: 50 } });
+    expect(c.get).toHaveBeenCalledTimes(1);
+    expect(c.get).toHaveBeenCalledWith('/firewall/alias/search_item?current=1&rowCount=50');
+  });
+});
+
 it('uses the Kea lease path that exists on current OPNsense', () => {
   expect(ALLOWED_PATHS.has('/kea/leases4/search')).toBe(true);
   expect(ALLOWED_PATHS.has('/kea/leases/search')).toBe(false);
