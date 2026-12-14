@@ -97,6 +97,78 @@ export const READONLY_GET_TOOL = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// opnsense_query: POST *searches* that only read (e.g. the firewall state table).
+// OPNsense serves these as POST because they take a JSON filter body. Only the
+// paths below are allowed, only these body keys are passed, and the read-only
+// guard in the API client must also list the path (see patch.js in the build).
+// ---------------------------------------------------------------------------
+export const ALLOWED_QUERY_PATHS = new Set<string>([
+  '/diagnostics/firewall/query_states',
+  '/diagnostics/firewall/query_pf_top',
+  '/diagnostics/firewall/query_pf_top_summary',
+]);
+const QUERY_BODY_KEYS = new Set(['current', 'rowCount', 'searchPhrase', 'ruleid']);
+
+export const READONLY_QUERY_TOOL = {
+  name: 'opnsense_query',
+  description:
+    'Read-only search against the OPNsense firewall state table (POST search calls that only read): ' +
+    "/diagnostics/firewall/query_states, /diagnostics/firewall/query_pf_top, /diagnostics/firewall/query_pf_top_summary. " +
+    "Body keys: current, rowCount, searchPhrase (e.g. '192.168.12.'), ruleid (a rule id from list_rule_ids). " +
+    "Pass path '/' to list the allowed paths.",
+  inputSchema: {
+    type: 'object',
+    properties: {
+      path: { type: 'string' },
+      body: { type: 'object', description: 'e.g. {"searchPhrase":"192.168.12.","rowCount":50}' },
+    },
+    required: ['path'],
+  },
+};
+
+export async function runReadonlyQuery(
+  client: Pick<OPNSenseAPIClient, 'post'>,
+  args: { path?: unknown; body?: unknown } | undefined
+): Promise<string> {
+  const path = String(args?.path ?? '');
+  if (path === '/' || path === '') {
+    return JSON.stringify({ allowed: [...ALLOWED_QUERY_PATHS].sort() }, null, 2);
+  }
+  if (!ALLOWED_QUERY_PATHS.has(path)) {
+    return JSON.stringify({ error: `path not in the query allowlist: ${path}` }, null, 2);
+  }
+  const body: Record<string, unknown> = {};
+  const given = args?.body;
+  if (given !== undefined && given !== null) {
+    if (typeof given !== 'object' || Array.isArray(given)) {
+      return JSON.stringify({ error: 'body must be an object' }, null, 2);
+    }
+    for (const [k, v] of Object.entries(given as Record<string, unknown>)) {
+      if (!QUERY_BODY_KEYS.has(k)) return JSON.stringify({ error: `body key not allowed: ${k}` }, null, 2);
+      if (typeof v !== 'string' && typeof v !== 'number') {
+        return JSON.stringify({ error: `body value for ${k} must be a string or number` }, null, 2);
+      }
+      body[k] = v;
+    }
+  }
+  try {
+    const data = await client.post(path, body);
+    let text = JSON.stringify(scrub(data), null, 2);
+    if (text.length > MAX_CHARS) text = text.slice(0, MAX_CHARS) + '\n...[truncated]';
+    return text;
+  } catch (e: any) {
+    return JSON.stringify(
+      {
+        error: `request failed (${e?.statusCode ?? 'unknown'}) for ${path}`,
+        hint: '403 = the API user lacks the privilege (or the read-only guard in the build does not list this path)',
+      },
+      null,
+      2
+    );
+  }
+}
+
 function scrub(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(scrub);
   if (value && typeof value === 'object') {

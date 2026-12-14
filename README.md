@@ -1,6 +1,6 @@
 # OPNsense MCP Server
 
-> **Fork notice.** This is a personal fork of the upstream project (vespo92/OPNSenseMCP, MIT licence). The only change so far is one extra tool, `opnsense_get`, a GET-only reader limited to a fixed list of API paths (see `src/tools/readonly-get.ts`). The change was written with AI assistance (Claude) and is reviewed and published by the fork's owner.
+> **Fork notice.** This is a personal fork of the upstream project (vespo92/OPNSenseMCP, MIT licence). The only change so far is two extra tools: `opnsense_get`, a GET-only reader limited to a fixed list of API paths, and `opnsense_query`, which runs three read-only searches of the firewall state table (see `src/tools/readonly-get.ts`). The change was written with AI assistance (Claude) and is reviewed and published by the fork's owner.
 
 [![npm version](https://badge.fury.io/js/opnsense-mcp-server.svg)](https://www.npmjs.com/package/opnsense-mcp-server)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)

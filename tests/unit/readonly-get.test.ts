@@ -81,3 +81,44 @@ describe('opnsense_get requests', () => {
     expect(text).toContain('[truncated]');
   });
 });
+
+import { ALLOWED_QUERY_PATHS, runReadonlyQuery, READONLY_QUERY_TOOL } from '../../src/tools/readonly-get';
+
+describe('opnsense_query (read-only POST searches)', () => {
+  const fakePost = (data: unknown = { rows: [] }) => ({ post: vi.fn(async (_p: string, _b: unknown) => data) }) as any;
+
+  it('only allows the three state-table searches', () => {
+    expect([...ALLOWED_QUERY_PATHS].sort()).toEqual([
+      '/diagnostics/firewall/query_pf_top',
+      '/diagnostics/firewall/query_pf_top_summary',
+      '/diagnostics/firewall/query_states',
+    ]);
+    expect(Object.keys(READONLY_QUERY_TOOL.inputSchema.properties).sort()).toEqual(['body', 'path']);
+  });
+
+  it.each([
+    '/diagnostics/firewall/kill_states',
+    '/diagnostics/firewall/flush_states',
+    '/diagnostics/firewall/del_state',
+    '/firewall/filter/add_rule',
+    '/diagnostics/firewall/query_states/extra',
+  ])('refuses %s without sending anything', async p => {
+    const c = fakePost();
+    const out = JSON.parse(await runReadonlyQuery(c, { path: p }));
+    expect(out.error).toBeTruthy();
+    expect(c.post).not.toHaveBeenCalled();
+  });
+
+  it('passes only the permitted body keys', async () => {
+    const c = fakePost();
+    await runReadonlyQuery(c, { path: '/diagnostics/firewall/query_states', body: { searchPhrase: '192.168.12.', rowCount: 50 } });
+    expect(c.post).toHaveBeenCalledWith('/diagnostics/firewall/query_states', { searchPhrase: '192.168.12.', rowCount: 50 });
+  });
+
+  it('rejects unknown body keys and non-scalar values', async () => {
+    const c = fakePost();
+    expect(JSON.parse(await runReadonlyQuery(c, { path: '/diagnostics/firewall/query_states', body: { filter: 'x' } })).error).toContain('not allowed');
+    expect(JSON.parse(await runReadonlyQuery(c, { path: '/diagnostics/firewall/query_states', body: { ruleid: { a: 1 } } })).error).toContain('string or number');
+    expect(c.post).not.toHaveBeenCalled();
+  });
+});
