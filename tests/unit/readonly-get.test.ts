@@ -87,11 +87,12 @@ import { ALLOWED_QUERY_PATHS, runReadonlyQuery, READONLY_QUERY_TOOL } from '../.
 describe('opnsense_query (read-only POST searches)', () => {
   const fakePost = (data: unknown = { rows: [] }) => ({ post: vi.fn(async (_p: string, _b: unknown) => data) }) as any;
 
-  it('only allows the three state-table searches', () => {
+  it('only allows the state-table searches and the Kea log', () => {
     expect([...ALLOWED_QUERY_PATHS].sort()).toEqual([
       '/diagnostics/firewall/query_pf_top',
       '/diagnostics/firewall/query_pf_top_summary',
       '/diagnostics/firewall/query_states',
+      '/diagnostics/log/core/kea',
     ]);
     expect(Object.keys(READONLY_QUERY_TOOL.inputSchema.properties).sort()).toEqual(['body', 'path']);
   });
@@ -102,6 +103,8 @@ describe('opnsense_query (read-only POST searches)', () => {
     '/diagnostics/firewall/del_state',
     '/firewall/filter/add_rule',
     '/diagnostics/firewall/query_states/extra',
+    '/diagnostics/log/core/kea/clear',
+    '/diagnostics/log/core/firewall',
   ])('refuses %s without sending anything', async p => {
     const c = fakePost();
     const out = JSON.parse(await runReadonlyQuery(c, { path: p }));
@@ -121,4 +124,9 @@ describe('opnsense_query (read-only POST searches)', () => {
     expect(JSON.parse(await runReadonlyQuery(c, { path: '/diagnostics/firewall/query_states', body: { ruleid: { a: 1 } } })).error).toContain('string or number');
     expect(c.post).not.toHaveBeenCalled();
   });
+});
+
+it('uses the Kea lease path that exists on current OPNsense', () => {
+  expect(ALLOWED_PATHS.has('/kea/leases4/search')).toBe(true);
+  expect(ALLOWED_PATHS.has('/kea/leases/search')).toBe(false);
 });

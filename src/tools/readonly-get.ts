@@ -29,7 +29,7 @@ export const ALLOWED_PATHS = new Set<string>([
   '/kea/dhcpv4/get_subnet',
   '/kea/dhcpv4/search_reservation',
   '/kea/dhcpv4/search_option',
-  '/kea/leases/search',
+  '/kea/leases4/search',
   '/kea/service/status',
   '/unbound/settings/get',
   // Firewall rules, hit counts, NAT, states, logs
@@ -107,15 +107,16 @@ export const ALLOWED_QUERY_PATHS = new Set<string>([
   '/diagnostics/firewall/query_states',
   '/diagnostics/firewall/query_pf_top',
   '/diagnostics/firewall/query_pf_top_summary',
+  '/diagnostics/log/core/kea',
 ]);
-const QUERY_BODY_KEYS = new Set(['current', 'rowCount', 'searchPhrase', 'ruleid']);
+const QUERY_BODY_KEYS = new Set(['current', 'rowCount', 'searchPhrase', 'ruleid', 'severity', 'validFrom']);
 
 export const READONLY_QUERY_TOOL = {
   name: 'opnsense_query',
   description:
-    'Read-only search against the OPNsense firewall state table (POST search calls that only read): ' +
-    "/diagnostics/firewall/query_states, /diagnostics/firewall/query_pf_top, /diagnostics/firewall/query_pf_top_summary. " +
-    "Body keys: current, rowCount, searchPhrase (e.g. '192.168.12.'), ruleid (a rule id from list_rule_ids). " +
+    'Read-only POST searches: the firewall state table (/diagnostics/firewall/query_states, query_pf_top, query_pf_top_summary) ' +
+    'and the Kea DHCP server log (/diagnostics/log/core/kea). ' +
+    "Body keys: current, rowCount, searchPhrase (e.g. '192.168.12.'), ruleid (a rule id from list_rule_ids), severity, validFrom. " +
     "Pass path '/' to list the allowed paths.",
   inputSchema: {
     type: 'object',
