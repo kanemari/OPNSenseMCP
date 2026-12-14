@@ -49,6 +49,7 @@ import { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 
 // Import our API client and resources
 import { OPNSenseAPIClient } from './api/client.js';
+import { READONLY_GET_TOOL, runReadonlyGet } from './tools/readonly-get.js';
 import { VlanResource } from './resources/vlan.js';
 import { FirewallRuleResource } from './resources/firewall/rule.js';
 import { NATResource } from './resources/firewall/nat.js';
@@ -2445,6 +2446,9 @@ class OPNSenseMCPServer {
         }
       ];
 
+      // GET-only allowlisted reader (not a write tool, so kept in read-only mode).
+      allTools.push(READONLY_GET_TOOL as any);
+
       // In read-only mode, hide write-capable tools entirely so the model
       // never sees them as an option. This is defense-in-depth: the real
       // enforcement is in OPNSenseAPIClient/SSHExecutor (they reject/simulate
@@ -2859,6 +2863,16 @@ class OPNSenseMCPServer {
               `Configuration failed: ${error.message}`
             );
           }
+        }
+
+        case 'opnsense_get': {
+          await this.ensureInitialized();
+          return {
+            content: [{
+              type: 'text',
+              text: await runReadonlyGet(this.client!, args as any)
+            }]
+          };
         }
 
         case 'test_connection': {
